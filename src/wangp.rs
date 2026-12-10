@@ -124,7 +124,7 @@ impl Session {
                 .args(["-c", include_str!("mcp_http_bridge.py")])
                 .arg(port.to_string());
             return Self::start_stdio(command, root, python).map_err(|error| {
-                format!("Could not connect to WanGP MCP at 127.0.0.1:{port}/mcp. {error}")
+                format!("Could not connect to WanGP MCP at http://127.0.0.1:{port}/mcp. {error}")
             });
         }
         command.current_dir(root).arg(script).args([
@@ -208,7 +208,7 @@ impl Session {
             "initialize",
             json!({
                 "protocolVersion": "2025-03-26", "capabilities": {},
-                "clientInfo": {"name": "WNGP Node Editor", "version": env!("CARGO_PKG_VERSION")}
+                "clientInfo": {"name": crate::APP_NAME, "version": env!("CARGO_PKG_VERSION")}
             }),
         )?;
         if initialized.get("protocolVersion").is_none() {
@@ -886,6 +886,23 @@ pub fn python_for(script: &Path) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "Requires a running local WanGP HTTP MCP server."]
+    fn connects_to_live_http_endpoint() {
+        let script = PathBuf::from(
+            std::env::var_os("WNGP_AUDIT_SCRIPT").expect("Set WNGP_AUDIT_SCRIPT to wgp.py"),
+        );
+        let endpoint = std::env::var("WNGP_AUDIT_ENDPOINT").unwrap();
+        let port = crate::studio_preferences::parse_mcp_port(&endpoint).unwrap();
+        assert!(port.is_some());
+        let mut session = Session::start(&script, &python_for(&script), port).unwrap();
+        let tools = session.discover().unwrap();
+        assert!(tools.iter().any(|tool| tool.name == "wangp_generate"));
+        let models = session.models().unwrap();
+        assert!(!models.is_empty());
+        println!("Connected to {endpoint}. {} tool entries, {} models.", tools.len(), models.len());
+    }
 
     #[test]
     #[ignore = "Runs real WanGP speech generation with the installed audio weights."]

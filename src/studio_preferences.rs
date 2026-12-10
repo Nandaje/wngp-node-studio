@@ -9,6 +9,39 @@ pub struct WanGpConnection {
     pub mcp_port: Option<u16>,
 }
 
+pub fn parse_mcp_port(input: &str) -> Result<Option<u16>, &'static str> {
+    let input = input.trim();
+    if input.is_empty() {
+        return Ok(None);
+    }
+    let port = input
+        .strip_prefix("http://127.0.0.1:")
+        .or_else(|| input.strip_prefix("http://localhost:"))
+        .and_then(|endpoint| endpoint.trim_end_matches('/').strip_suffix("/mcp"))
+        .unwrap_or(input);
+    port.parse::<u16>()
+        .ok()
+        .filter(|port| *port != 0)
+        .map(Some)
+        .ok_or("Enter a port from 1 to 65535 or a local HTTP endpoint such as http://127.0.0.1:8000/mcp.")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_mcp_port;
+
+    #[test]
+    fn accepts_local_mcp_urls_and_saved_port_format() {
+        assert_eq!(parse_mcp_port("  "), Ok(None));
+        assert_eq!(parse_mcp_port("8000"), Ok(Some(8000)));
+        assert_eq!(parse_mcp_port(" http://127.0.0.1:8000/mcp "), Ok(Some(8000)));
+        assert_eq!(parse_mcp_port("http://localhost:6543/mcp/"), Ok(Some(6543)));
+        for invalid in ["0", "65536", "https://localhost:8000/mcp", "http://127.0.0.1:8000/api", "http://example.com:8000/mcp"] {
+            assert!(parse_mcp_port(invalid).is_err(), "accepted {invalid}");
+        }
+    }
+}
+
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(default)]
 pub struct StudioPreferences {
