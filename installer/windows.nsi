@@ -41,9 +41,6 @@ Function .onInit
   ${EndIf}
   SetShellVarContext current
   SetRegView 64
-  ReadRegStr $0 HKCU "${UNINSTALL_KEY}" "InstallLocation"
-  StrCmp $0 "" +2
-    StrCpy $INSTDIR $0
 FunctionEnd
 
 Function un.onInit

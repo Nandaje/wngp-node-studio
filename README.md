@@ -9,7 +9,7 @@ WNGP Node Studio is a native Rust and GPUI node editor for WanGP. Build typed wo
 3. Open **Settings → WanGP** and select the `wgp.py` file from your WanGP installation. Set the Python path or MCP port there if your deployment uses custom settings.
 4. Open the starter image-to-video workflow and run it with models available in your WanGP installation.
 
-The installer contains the editor. Generation requires a separate WanGP installation, its Python environment, and the weights for the selected models.
+The installer contains the editor. The app requires the [Microsoft Visual C++ v14 Redistributable for x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/#latest-supported-redistributable-version). Generation requires a separate WanGP installation, its Python environment, and the weights for the selected models.
 
 ## Build from source on Windows
 

@@ -2,8 +2,32 @@
 
 import json
 import sys
+import tarfile
 from collections import defaultdict
 from pathlib import Path
+
+
+def is_notice(name: str) -> bool:
+    return name.upper().startswith(("LICENSE", "LICENCE", "COPYING", "NOTICE", "COPYRIGHT"))
+
+
+def license_texts(root: Path, declared: str | None) -> dict[str, str]:
+    files = {
+        item.name: item.read_text(encoding="utf-8", errors="replace").strip()
+        for item in root.iterdir()
+        if item.is_file() and is_notice(item.name)
+    }
+    if declared and (root / declared).is_file():
+        files[declared] = (root / declared).read_text(encoding="utf-8", errors="replace").strip()
+    if root.parent.parent.name == "src":
+        archive = root.parents[2] / "cache" / root.parent.name / f"{root.name}.crate"
+        if archive.is_file():
+            with tarfile.open(archive, "r:gz") as package:
+                for member in package:
+                    relative = member.name.partition("/")[2]
+                    if member.isfile() and (relative == declared or ("/" not in relative and is_notice(relative))):
+                        files[relative] = package.extractfile(member).read().decode("utf-8", errors="replace").strip()
+    return files
 
 
 def main() -> None:
@@ -21,17 +45,8 @@ def main() -> None:
         source = package["repository"] or f'https://crates.io/crates/{package["name"]}/{package["version"]}'
         lines.append(f"{label} ({license_id})  {source}")
         root = Path(package["manifest_path"]).parent
-        files = {
-            item
-            for item in root.iterdir()
-            if item.is_file()
-            and item.name.upper().split(".")[0].startswith(("LICENSE", "LICENCE", "COPYING", "NOTICE", "COPYRIGHT"))
-        }
-        if package["license_file"]:
-            files.add(root / package["license_file"])
-        for file in sorted(files):
-            contents = file.read_text(encoding="utf-8", errors="replace").strip()
-            texts[contents].append(f"{label} — {file.name}")
+        for name, contents in sorted(license_texts(root, package["license_file"]).items()):
+            texts[contents].append(f"{label} — {name}")
 
     for contents, sources in texts.items():
         lines.extend(["", "-----", *sources, "", contents])
