@@ -6703,6 +6703,7 @@ dependencies = [
  "sha2 0.10.9",
  "tempfile",
  "winreg",
+ "zed-reqwest",
 ]
 
 [[package]]
@@ -6984,6 +6985,7 @@ dependencies = [
  "base64",
  "bytes",
  "encoding_rs",
+ "futures-channel",
  "futures-core",
  "futures-util",
  "h2",

@@ -1,0 +1,6 @@
+{
+  "name": "WNGP Node Studio Model Downloads",
+  "author": "WNGP Node Studio contributors",
+  "version": "1.0.0",
+  "description": "Checks and downloads WanGP model checkpoints through MCP without running generation."
+}

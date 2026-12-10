@@ -1,4 +1,5 @@
 mod canvas_style;
+mod mcp_http;
 #[cfg(test)]
 mod graph;
 mod node_catalog;

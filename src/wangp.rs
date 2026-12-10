@@ -101,31 +101,26 @@ pub struct MediaFolders {
     pub documents: Option<PathBuf>,
 }
 
+enum Transport {
+    Stdio { child: Child, input: ChildStdin },
+    Http(mpsc::Sender<Value>),
+}
+
 pub struct Session {
-    child: Child,
-    input: ChildStdin,
+    transport: Transport,
     responses: Receiver<Value>,
     next_id: u64,
-    root: PathBuf,
-    python: PathBuf,
+    local: Option<(PathBuf, PathBuf)>,
 }
 
 impl Session {
-    pub fn start(script: &Path, python: &Path, port: Option<u16>) -> Result<Self, String> {
+    pub fn start(script: &Path, python: &Path) -> Result<Self, String> {
         if script.file_name().and_then(|name| name.to_str()) != Some("wgp.py") || !script.is_file()
         {
             return Err("Select the wgp.py file in your WanGP installation.".into());
         }
         let root = script.parent().unwrap_or_else(|| Path::new("."));
         let mut command = python_command(python, Some(root));
-        if let Some(port) = port {
-            command
-                .args(["-c", include_str!("mcp_http_bridge.py")])
-                .arg(port.to_string());
-            return Self::start_stdio(command, root, python).map_err(|error| {
-                format!("Could not connect to WanGP MCP at http://127.0.0.1:{port}/mcp. {error}")
-            });
-        }
         command.arg(script).args([
             "--mcp",
             "--mcp-transport",
@@ -135,6 +130,20 @@ impl Session {
             "--mcp-async",
         ]);
         Self::start_stdio(command, root, python)
+    }
+
+    pub fn connect_http(port: u16, local: Option<&(PathBuf, PathBuf)>) -> Result<Self, String> {
+        let (input, responses) = crate::mcp_http::connect(port);
+        Self {
+            transport: Transport::Http(input),
+            responses,
+            next_id: 0,
+            local: local.and_then(|(script, python)| Some((script.parent()?.to_path_buf(), python.clone()))),
+        }
+        .initialize()
+        .map_err(|error| {
+            format!("Could not connect to WanGP MCP at http://127.0.0.1:{port}/mcp. {error}")
+        })
     }
 
     pub fn ask_agent(
@@ -194,15 +203,16 @@ impl Session {
                 }
             }
         });
-        let mut session = Self {
-            child,
-            input,
+        Self {
+            transport: Transport::Stdio { child, input },
             responses,
             next_id: 0,
-            root: root.to_path_buf(),
-            python: python.to_path_buf(),
-        };
-        let initialized = session.request(
+            local: Some((root.to_path_buf(), python.to_path_buf())),
+        }.initialize()
+    }
+
+    fn initialize(mut self) -> Result<Self, String> {
+        let initialized = self.request(
             "initialize",
             json!({
                 "protocolVersion": "2025-03-26", "capabilities": {},
@@ -212,14 +222,18 @@ impl Session {
         if initialized.get("protocolVersion").is_none() {
             return Err("The selected backend did not return an MCP protocol version.".into());
         }
-        session.send(&json!({"jsonrpc":"2.0", "method":"notifications/initialized"}))?;
-        Ok(session)
+        self.send(&json!({"jsonrpc":"2.0", "method":"notifications/initialized"}))?;
+        Ok(self)
     }
 
     fn send(&mut self, message: &Value) -> Result<(), String> {
-        writeln!(self.input, "{message}")
-            .and_then(|()| self.input.flush())
-            .map_err(|error| format!("Could not send a request to WanGP. {error}"))
+        match &mut self.transport {
+            Transport::Stdio { input, .. } => writeln!(input, "{message}")
+                .and_then(|()| input.flush())
+                .map_err(|error| format!("Could not send a request to WanGP. {error}")),
+            Transport::Http(input) => input.send(message.clone())
+                .map_err(|_| "The WanGP HTTP connection closed. Reconnect in Settings → WanGP.".into()),
+        }
     }
 
     fn request(&mut self, method: &str, params: Value) -> Result<Value, String> {
@@ -243,7 +257,7 @@ impl Session {
             }
             let now = std::time::Instant::now();
             if deadline.is_some_and(|deadline| now >= deadline) {
-                return Err("WanGP did not respond. Check the selected Python environment.".into());
+                return Err("WanGP did not respond before the request timed out.".into());
             }
             let interval = Duration::from_millis(200);
             let wait = deadline.map_or(interval, |deadline| (deadline - now).min(interval));
@@ -394,12 +408,21 @@ impl Session {
             return self.call(tool, args, Some(cancellation));
         }
         args["wait"] = json!(false);
-        let request = |name: &str, arguments: Value| json!({"name":name,"arguments":arguments});
         // Read the submission receipt even if Stop is pressed while it is in flight.
-        let mut job = tool_output(self.request("tools/call", request(tool, args))?)?;
+        let job = tool_output(self.request("tools/call", json!({"name":tool,"arguments":args}))?)?;
+        self.wait_for_job(job, cancellation, &mut progress)
+    }
+
+    fn wait_for_job(
+        &mut self,
+        mut job: Value,
+        cancellation: &AtomicBool,
+        mut progress: impl FnMut(Option<&str>, Option<f32>),
+    ) -> Result<Value, String> {
+        let request = |name: &str, arguments: Value| json!({"name":name,"arguments":arguments});
         let id = job["job_id"]
             .as_str()
-            .ok_or_else(|| format!("WanGP did not return a generation job. {job}"))?
+            .ok_or_else(|| format!("WanGP did not return a job. {job}"))?
             .to_owned();
         loop {
             if cancellation.load(Ordering::Relaxed) {
@@ -419,7 +442,7 @@ impl Session {
                         .or_else(|| job.get("error"))
                         .and_then(Value::as_str)
                         .map(str::to_owned)
-                        .unwrap_or_else(|| format!("WanGP generation failed. {job}")));
+                        .unwrap_or_else(|| format!("WanGP job failed. {job}")));
                 }
                 _ if job["done"] == true => {
                     if job.pointer("/result/success") == Some(&Value::Bool(false)) {
@@ -465,11 +488,12 @@ impl Session {
                 .filter(|path| path.is_absolute())
         };
         let configured_outputs = || {
+            let (root, _) = self.local.as_ref()?;
             let config: Value =
-                serde_json::from_reader(File::open(self.root.join("wgp_config.json")).ok()?)
+                serde_json::from_reader(File::open(root.join("wgp_config.json")).ok()?)
                     .ok()?;
             Some(
-                self.root.join(
+                root.join(
                     config["save_path"]
                         .as_str()
                         .filter(|p| !p.is_empty())
@@ -490,6 +514,61 @@ impl Session {
                 json!({"name":"wangp_models","arguments":{"action":"lookup","arguments":args}}),
             )
             .and_then(tool_output)
+        })
+    }
+
+    pub fn checkpoint_statuses(
+        &mut self,
+        models: &[crate::wangp_models::Model],
+        cancellation: Option<&AtomicBool>,
+    ) -> Result<std::collections::HashMap<String, bool>, String> {
+        crate::wangp_models::checkpoint_statuses(models, |args| self.call("wangp_validate", args, cancellation))
+    }
+
+    pub fn has_checkpoint_plugin(&mut self) -> bool {
+        self.call_checkpoint_plugin(json!({"plugin":"wngp_node_studio"}), None)
+            .is_ok_and(|reply| {
+                reply["actions"].get("inventory").is_some()
+                    && reply["actions"].get("download_model").is_some()
+            })
+    }
+
+    pub fn checkpoint_inventory(&mut self, cancellation: Option<&AtomicBool>)
+        -> Result<std::collections::HashMap<String, bool>, String> {
+        let output = self.call_checkpoint_plugin(json!({
+            "plugin":"wngp_node_studio","action":"inventory","arguments":{}
+        }), cancellation)?;
+        serde_json::from_value(output["statuses"].clone())
+            .map_err(|_| "WanGP returned an invalid checkpoint inventory.".into())
+    }
+
+    pub fn download_checkpoint(&mut self, model: &str, asynchronous: bool) -> Result<(), String> {
+        let mut args = json!({
+            "plugin":"wngp_node_studio","action":"download_model","arguments":{"model_type":model}
+        });
+        if asynchronous {
+            args["wait"] = json!(false);
+        }
+        let output = self.call_checkpoint_plugin(args, None)?;
+        let result = if asynchronous {
+            let cancellation = AtomicBool::new(false);
+            self.wait_for_job(output, &cancellation, |_, _| {})?["result"].clone()
+        } else {
+            output
+        };
+        if result["available"] != true || result["model_type"] != model {
+            return Err(format!("WanGP did not confirm the download of {model}."));
+        }
+        Ok(())
+    }
+
+    fn call_checkpoint_plugin(&mut self, args: Value, cancellation: Option<&AtomicBool>) -> Result<Value, String> {
+        let output = self.call("wangp_plugins", args, cancellation)?;
+        // FastMCP wraps tools without a return schema in a result field.
+        Ok(if output.get("status").is_none() && output["result"].is_object() {
+            output["result"].clone()
+        } else {
+            output
         })
     }
 
@@ -554,7 +633,9 @@ finally:
     session.close()
 print('WNGP_RESULT=' + json.dumps(result[0] if isinstance(result, (list, tuple)) else result))
 "#;
-        Self::run_python(&self.root, &self.python, SCRIPT, args, cancellation)
+        let (root, python) = self.local.as_ref()
+            .ok_or("The LLM Assistant needs a local WanGP installation. Choose wgp.py in Settings → WanGP.")?;
+        Self::run_python(root, python, SCRIPT, args, cancellation)
     }
 
     pub fn model_files(
@@ -565,7 +646,11 @@ print('WNGP_RESULT=' + json.dumps(result[0] if isinstance(result, (list, tuple))
         Self::run_python(
             script.parent().unwrap_or_else(|| Path::new(".")),
             python,
-            include_str!("model_files.py"),
+            concat!(
+                include_str!("../installer/wangp/wngp_node_studio/checkpoints.py"),
+                "\n",
+                include_str!("model_files.py")
+            ),
             json!({"download": download}),
             None,
         )
@@ -662,8 +747,10 @@ print('WNGP_RESULT=' + json.dumps(result[0] if isinstance(result, (list, tuple))
 
 impl Drop for Session {
     fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        if let Transport::Stdio { child, .. } = &mut self.transport {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
     }
 }
 
@@ -907,17 +994,28 @@ mod tests {
     #[test]
     #[ignore = "Requires a running local WanGP HTTP MCP server."]
     fn connects_to_live_http_endpoint() {
-        let script = PathBuf::from(
-            std::env::var_os("WNGP_AUDIT_SCRIPT").expect("Set WNGP_AUDIT_SCRIPT to wgp.py"),
-        );
         let endpoint = std::env::var("WNGP_AUDIT_ENDPOINT").unwrap();
-        let port = crate::studio_preferences::parse_mcp_port(&endpoint).unwrap();
-        assert!(port.is_some());
-        let mut session = Session::start(&script, &python_for(&script), port).unwrap();
+        let port = crate::studio_preferences::parse_mcp_port(&endpoint).unwrap().unwrap();
+        let mut session = Session::connect_http(port, None).unwrap();
         let tools = session.discover().unwrap();
         assert!(tools.iter().any(|tool| tool.name == "wangp_generate"));
         let models = session.models().unwrap();
         assert!(!models.is_empty());
+        assert!(session.media_folders().outputs.is_some());
+        let statuses = if session.has_checkpoint_plugin() {
+            let statuses = session.checkpoint_inventory(None).unwrap();
+            assert!(models.iter().all(|model| statuses.contains_key(&model.id)));
+            println!("WanGP checkpoint download plugin is available.");
+            statuses
+        } else {
+            session.checkpoint_statuses(&models, None).unwrap()
+        };
+        assert!(statuses.len() > models.len() / 2);
+        assert_eq!(statuses.get("z_image"), Some(&true));
+        assert_eq!(statuses.get("ltx2_25_22B_distilled"), Some(&true));
+        println!("Checkpoint status: {} checked, {} local, {} weights missing, {} unknown.",
+            statuses.len(), statuses.values().filter(|available| **available).count(),
+            statuses.values().filter(|available| !**available).count(), models.len() - statuses.len());
         println!("Connected to {endpoint}. {} tool entries, {} models.", tools.len(), models.len());
     }
 
@@ -927,7 +1025,7 @@ mod tests {
         let script = PathBuf::from(
             std::env::var_os("WNGP_AUDIT_SCRIPT").expect("Set WNGP_AUDIT_SCRIPT to wgp.py"),
         );
-        let mut session = Session::start(&script, &python_for(&script), None).unwrap();
+        let mut session = Session::start(&script, &python_for(&script)).unwrap();
         let folders = session.media_folders();
         let audit_image = std::env::var("WNGP_AUDIT_IMAGE")
             .expect("Set WNGP_AUDIT_IMAGE to the generated @outputs image alias");
@@ -1007,7 +1105,7 @@ mod tests {
         let script = PathBuf::from(
             std::env::var_os("WNGP_AUDIT_SCRIPT").expect("Set WNGP_AUDIT_SCRIPT to wgp.py"),
         );
-        let mut session = Session::start(&script, &python_for(&script), None).unwrap();
+        let mut session = Session::start(&script, &python_for(&script)).unwrap();
         let folders = session.media_folders();
         let output_dir = folders.outputs.expect("WanGP must expose an output folder");
         let fixture = tempfile::tempdir().unwrap();
@@ -1151,7 +1249,7 @@ for line in sys.stdin:
 "#,
         )
         .unwrap();
-        let mut session = Session::start(&script, Path::new(&python), None).unwrap();
+        let mut session = Session::start(&script, Path::new(&python)).unwrap();
         let mut updates = Vec::new();
         let job = session
             .run_tool(

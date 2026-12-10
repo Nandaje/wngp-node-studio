@@ -6,10 +6,20 @@ WNGP Node Studio is a native Rust and GPUI node editor for WanGP. Build typed wo
 
 1. Run the Windows x64 setup executable from [GitHub Releases](https://github.com/Nandaje/wngp-node-studio/releases).
 2. Open **WNGP Node Studio** from the Start menu.
-3. Open **Settings → WanGP** and select the `wgp.py` file from your WanGP installation. If WanGP is already serving MCP over HTTP, paste its local endpoint (for example, `http://127.0.0.1:8000/mcp`) into **MCP endpoint or port**. Then click **Save and connect**.
+3. If WanGP is already serving HTTP MCP, open **Settings → WanGP**, enter `8000` or `http://127.0.0.1:8000/mcp`, and click **Save and connect**. To have Studio launch WanGP itself, leave the port blank and select `wgp.py`.
 4. Open the starter image-to-video workflow and run it with models available in your WanGP installation.
 
-The installer contains the editor. The app requires the [Microsoft Visual C++ v14 Redistributable for x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/#latest-supported-redistributable-version). Generation requires a separate WanGP installation, its Python environment, and the weights for the selected models.
+The installer contains the editor. The app requires the [Microsoft Visual C++ v14 Redistributable for x64](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/#latest-supported-redistributable-version). WanGP supplies the generation environment and model weights. Over HTTP MCP, Studio shows checkpoint availability reported by WanGP in the model picker. Use **Refresh model status** after downloading files in WanGP. Choose the local installation to use the built-in Deepy and prompt enhancer.
+
+### Download models over MCP
+
+Install the Studio checkpoint plugin once on the machine running WanGP. From this repository, run the setup script with the path to the WanGP directory.
+
+```powershell
+python installer/wangp/install_model_download_plugin.py C:/Wan2GP
+```
+
+Restart WanGP's web app with its MCP v2.1 server enabled. Reconnect Studio using the port and click **Download** beside a missing model. WanGP installs the requested weights on the server and Studio marks the model **Local** after WanGP confirms the files. The plugin accepts registered model IDs and downloads weights independently of the generation queue.
 
 ## Updates
 

@@ -93,16 +93,16 @@ pub fn open(cx: &mut App, install: Option<PathBuf>) {
                     let port = (view.preferences.wangp.script.as_ref() == Some(&script))
                         .then_some(view.preferences.wangp.mcp_port)
                         .flatten();
-                    view.load_tools(script, python, port, cx);
-                } else if view.preferences.wangp_auto_connect {
-                    if let Some(script) = view.preferences.wangp.script.clone() {
-                        view.load_tools(
-                            script,
-                            view.preferences.wangp.python.clone(),
-                            view.preferences.wangp.mcp_port,
-                            cx,
-                        );
-                    }
+                    view.load_tools(Some(script), python, port, cx);
+                } else if view.preferences.wangp_auto_connect
+                    && (view.preferences.wangp.script.is_some() || view.preferences.wangp.mcp_port.is_some())
+                {
+                    view.load_tools(
+                        view.preferences.wangp.script.clone(),
+                        view.preferences.wangp.python.clone(),
+                        view.preferences.wangp.mcp_port,
+                        cx,
+                    );
                 }
                 view
             })
@@ -241,6 +241,8 @@ struct WanGpView {
     tools: Vec<Tool>,
     models: Vec<Model>,
     model_files: std::collections::HashMap<String, bool>,
+    mcp_model_check: Option<Arc<AtomicBool>>,
+    mcp_model_download: Option<bool>,
     mmgp_menu: mmgp::MemoryMenu,
     mmgp_picker: Option<mmgp::MemoryPicker>,
     checking_model_files: bool,
@@ -312,6 +314,7 @@ struct WanGpView {
 
 impl Drop for WanGpView {
     fn drop(&mut self) {
+        self.cancel_mcp_model_check();
         if let Some(flag) = &self.cancellation {
             flag.store(true, Ordering::Relaxed);
         }
@@ -337,6 +340,8 @@ impl WanGpView {
                 .collect(),
             models: Vec::new(),
             model_files: Default::default(),
+            mcp_model_check: None,
+            mcp_model_download: None,
             mmgp_menu: Default::default(),
             mmgp_picker: None,
             checking_model_files: false,
@@ -560,20 +565,35 @@ impl WanGpView {
 
     fn load_tools(
         &mut self,
-        script: PathBuf,
+        script: Option<PathBuf>,
         python: Option<PathBuf>,
         port: Option<u16>,
         cx: &mut Context<Self>,
     ) {
-        let script = std::path::absolute(&script).unwrap_or(script);
-        let python = python.unwrap_or_else(|| python_for(&script));
+        let local = script.map(|script| {
+            let script = std::path::absolute(&script).unwrap_or(script);
+            let python = python.unwrap_or_else(|| python_for(&script));
+            (script, python)
+        });
         self.busy = true;
         self.connecting = true;
         self.connection_status = None;
         self.message = "Connecting to WanGP…".into();
         let task = cx.background_spawn(async move {
-            let mut session = Session::start(&script, &python, port)?;
+            let mut session = if let Some(port) = port {
+                Session::connect_http(port, local.as_ref())?
+            } else {
+                let (script, python) = local.as_ref().ok_or("Enter an MCP port or choose WanGP's wgp.py.")?;
+                Session::start(script, python)?
+            };
             let tools = session.discover()?;
+            let mcp_download = if port.is_some() {
+                tools.iter().find(|tool| tool.name == "wangp_plugins")
+                    .filter(|_| session.has_checkpoint_plugin())
+                    .map(|tool| tool.schema.pointer("/properties/wait").is_some())
+            } else {
+                None
+            };
             let models = if tools.iter().any(|tool| tool.name == "wangp_models") {
                 session.models()
             } else {
@@ -584,7 +604,7 @@ impl WanGpView {
             } else {
                 MediaFolders::default()
             };
-            Ok::<_, String>((session, tools, models, media_folders, script, python))
+            Ok::<_, String>((session, tools, models, media_folders, local, mcp_download))
         });
         cx.spawn(async move |view, cx| {
             let result = task.await;
@@ -592,12 +612,14 @@ impl WanGpView {
                 view.busy = false;
                 view.connecting = false;
                 match result {
-                    Ok((session, tools, models, media_folders, script, python)) => {
+                    Ok((session, tools, models, media_folders, local, mcp_download)) => {
                         let count = tools.len();
                         view.session = Some(session);
                         view.connected = true;
-                        view.active_connection = Some((script, python));
+                        view.active_connection = local;
                         view.active_mcp_port = port;
+                        view.mcp_model_download = mcp_download;
+                        view.cancel_mcp_model_check();
                         view.model_files.clear();
                         view.mmgp_menu = Default::default();
                         view.mmgp_picker = None;
@@ -643,9 +665,11 @@ impl WanGpView {
     }
 
     fn disconnect_wangp(&mut self) {
+        self.cancel_mcp_model_check();
         self.session = None;
         self.active_connection = None;
         self.active_mcp_port = None;
+        self.mcp_model_download = None;
         self.deepy_models.clear();
         self.deepy_configuration = None;
         self.deepy_default.clear();
@@ -793,6 +817,13 @@ impl WanGpView {
             .when(empty && !self.models.is_empty(), |list| {
                 list.child(div().px_3().child("No matching models"))
             })
+            .when(self.connected && self.active_connection.is_none() && !self.models.is_empty()
+                && (self.mcp_model_download.is_some() || self.tools.iter().any(|tool| tool.name == "wangp_validate")), |list| {
+                list.child(div().px_2().pb_2().child(
+                    control("refresh-mcp-models", if self.mcp_model_check.is_some() { "Checking model files…" } else { "Refresh model status" })
+                        .on_click(cx.listener(|view, _, _, cx| view.refresh_mcp_model_files(cx))),
+                ))
+            })
             .children(models.map(|(index, model)| {
                 let model = model.clone();
                 let action_model = model.id.clone();
@@ -843,6 +874,12 @@ impl WanGpView {
                                 "Checking…"
                             })
                             .into_any_element()
+                    } else if self.active_connection.is_none()
+                        && !(self.mcp_model_download.is_some() && local == Some(false))
+                    {
+                        div().text_size(px(10.0)).text_color(rgb(MUTED))
+                            .child(if local == Some(false) { "Weights missing" } else if self.mcp_model_check.is_some() { "Checking…" } else { "Unknown" })
+                            .into_any_element()
                     } else {
                         control(
                             if local.is_none() {
@@ -871,7 +908,16 @@ impl WanGpView {
         if self.busy || self.checking_model_files {
             return;
         }
+        if let Some(model) = download.as_ref() {
+            if let (Some(port), Some(asynchronous)) = (self.active_mcp_port, self.mcp_model_download) {
+                self.download_model_through_mcp(port, asynchronous, model.clone(), cx);
+                return;
+            }
+        }
         let Some((script, python)) = self.active_connection.clone() else {
+            if download.is_none() {
+                self.refresh_mcp_model_files(cx);
+            }
             return;
         };
         self.checking_model_files = true;
@@ -935,6 +981,77 @@ impl WanGpView {
             });
         })
         .detach();
+        cx.notify();
+    }
+
+    fn cancel_mcp_model_check(&mut self) {
+        if let Some(cancel) = self.mcp_model_check.take() {
+            cancel.store(true, Ordering::Relaxed);
+        }
+    }
+
+    fn refresh_mcp_model_files(&mut self, cx: &mut Context<Self>) {
+        let Some(port) = self.active_mcp_port else { return };
+        let plugin = self.mcp_model_download.is_some();
+        if !self.connected || self.models.is_empty() || self.mcp_model_check.is_some()
+            || (!plugin && !self.tools.iter().any(|tool| tool.name == "wangp_validate"))
+        {
+            return;
+        }
+        let cancel = Arc::new(AtomicBool::new(false));
+        self.mcp_model_check = Some(cancel.clone());
+        let scan_cancel = cancel.clone();
+        let models = self.models.clone();
+        let task = cx.background_spawn(async move {
+            let mut session = Session::connect_http(port, None)?;
+            if plugin {
+                session.checkpoint_inventory(Some(&scan_cancel))
+            } else {
+                session.checkpoint_statuses(&models, Some(&scan_cancel))
+            }
+        });
+        cx.spawn(async move |view, cx| {
+            let result = task.await;
+            let _ = view.update(cx, |view, cx| {
+                if !view.mcp_model_check.as_ref().is_some_and(|active| Arc::ptr_eq(active, &cancel)) {
+                    return;
+                }
+                view.mcp_model_check = None;
+                match result {
+                    Ok(statuses) => view.model_files = statuses,
+                    Err(error) => view.message = format!("Could not check WanGP model files. {error}"),
+                }
+                cx.notify();
+            });
+        }).detach();
+        cx.notify();
+    }
+
+    fn download_model_through_mcp(&mut self, port: u16, asynchronous: bool, model: String, cx: &mut Context<Self>) {
+        self.busy = true;
+        self.downloading_model = Some(model.clone());
+        self.message = format!("Downloading {model} on the WanGP server…");
+        let requested = model.clone();
+        let task = cx.background_spawn(async move {
+            Session::connect_http(port, None)?.download_checkpoint(&requested, asynchronous)
+        });
+        cx.spawn(async move |view, cx| {
+            let result = task.await;
+            let _ = view.update(cx, |view, cx| {
+                view.busy = false;
+                view.downloading_model = None;
+                view.message = match result {
+                    Ok(()) => {
+                        view.model_files.insert(model.clone(), true);
+                        view.cancel_mcp_model_check();
+                        view.refresh_mcp_model_files(cx);
+                        format!("{model} is now available on the WanGP server.")
+                    }
+                    Err(error) => format!("Could not download {model}. {error}"),
+                };
+                cx.notify();
+            });
+        }).detach();
         cx.notify();
     }
 
@@ -2071,6 +2188,8 @@ impl WanGpView {
                     )
             }));
         if has_preview || media.is_some() {
+            let preview_width = dim(width - 22.0);
+            let preview_height = dim(104.0 + extra);
             let preview = div()
                 .absolute()
                 .left(dim(11.0))
@@ -2080,7 +2199,7 @@ impl WanGpView {
                 } else {
                     bottom
                 }))
-                .h(dim(104.0 + extra))
+                .h(preview_height)
                 .rounded(dim(9.0))
                 .overflow_hidden()
                 .bg(rgb(0x24242a));
@@ -2088,7 +2207,11 @@ impl WanGpView {
                 Some((path, true)) => preview
                     .child(
                         gpui::img(path)
-                            .size_full()
+                            .absolute()
+                            .left(px(0.0))
+                            .top(px(0.0))
+                            .w(preview_width)
+                            .h(preview_height)
                             .object_fit(gpui::ObjectFit::Contain),
                     )
                     .into_any_element(),
@@ -2104,7 +2227,10 @@ impl WanGpView {
                             preview.child(
                                 gpui::img(poster)
                                     .absolute()
-                                    .size_full()
+                                    .left(px(0.0))
+                                    .top(px(0.0))
+                                    .w(preview_width)
+                                    .h(preview_height)
                                     .object_fit(gpui::ObjectFit::Contain),
                             )
                         })

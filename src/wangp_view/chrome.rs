@@ -220,8 +220,8 @@ impl WanGpView {
         if self.busy && (connect || connection_changed) {
             return;
         }
-        if connect && draft.wangp.script.is_none() {
-            self.settings_error = Some("Choose WanGP's wgp.py first.".into());
+        if connect && draft.wangp.script.is_none() && draft.wangp.mcp_port.is_none() {
+            self.settings_error = Some("Enter an MCP port or choose WanGP's wgp.py.".into());
             cx.notify();
             return;
         }
@@ -243,10 +243,9 @@ impl WanGpView {
             self.automatic_updates_changed(cx);
         }
         if connect || connection_changed {
-            if let Some(script) = draft.wangp.script.clone() {
-                let python = draft.wangp.python.clone();
+            if draft.wangp.script.is_some() || draft.wangp.mcp_port.is_some() {
                 self.settings = Some((SettingsSection::WanGp, self.preferences.clone()));
-                self.load_tools(script, python, draft.wangp.mcp_port, cx);
+                self.load_tools(draft.wangp.script, draft.wangp.python, draft.wangp.mcp_port, cx);
                 return;
             }
             self.disconnect_wangp();
@@ -916,13 +915,13 @@ impl WanGpView {
         let active = self.active_connection.as_ref().filter(|_| self.connected);
         let status = if self.connecting {
             "Connecting to WanGP MCP…"
-        } else if active.is_some() {
+        } else if self.connected {
             "WanGP MCP connected"
         } else {
             "WanGP MCP offline"
         };
         let script = config.script.as_deref().map_or_else(
-            || "Choose wgp.py from your WanGP installation.".into(),
+            || "Optional for HTTP MCP. Needed for local WanGP helpers.".into(),
             |path| path.display().to_string(),
         );
         let python = config.python.as_deref().map_or_else(
@@ -932,13 +931,24 @@ impl WanGpView {
         let entered_port = crate::studio_preferences::parse_mcp_port(&self.mcp_port_text);
         content
             .child(div().font_weight(FontWeight::SEMIBOLD).child(status))
+            .when(self.connected, |panel| {
+                panel.child(div().text_color(rgb(MUTED)).child(
+                    self.active_mcp_port.map_or_else(|| "Active transport  Automatic (stdio)".into(),
+                        |port| format!("Active endpoint  http://127.0.0.1:{port}/mcp")),
+                ))
+            })
+            .child(div().flex().flex_col().gap_1()
+                .child("MCP endpoint or port")
+                .child(self.editable_text(div().id("wangp-mcp-port").w(px(310.0)).px_2().py_1()
+                    .rounded(px(5.0)).border_1().border_color(rgb(if self.text_is_focused(TextField::McpPort, window) { SELECTED } else { BORDER })).bg(rgb(CANVAS)),
+                    TextField::McpPort, "Automatic", window, cx))
+                .child(div().text_color(rgb(MUTED)).child("Enter a running local port such as 8000. Leave blank to launch a selected WanGP installation over stdio.")))
             .when_some(active, |panel, (script, python)| {
                 panel.child(
                     div()
                         .text_color(rgb(MUTED))
                         .child(format!("Active installation  {}", script.display()))
-                        .child(div().child(format!("Active Python  {}", python.display())))
-                        .child(div().child(self.active_mcp_port.map_or_else(|| "Active transport  Automatic (stdio)".into(), |port| format!("Active endpoint  http://127.0.0.1:{port}/mcp")))),
+                        .child(div().child(format!("Active Python  {}", python.display()))),
                 )
             })
             .child(
@@ -975,12 +985,6 @@ impl WanGpView {
                         ))
                     }),
             )
-            .child(div().flex().flex_col().gap_1()
-                .child("MCP endpoint or port")
-                .child(self.editable_text(div().id("wangp-mcp-port").w(px(310.0)).px_2().py_1()
-                    .rounded(px(5.0)).border_1().border_color(rgb(if self.text_is_focused(TextField::McpPort, window) { SELECTED } else { BORDER })).bg(rgb(CANVAS)),
-                    TextField::McpPort, "Automatic", window, cx))
-                .child(div().text_color(rgb(MUTED)).child("Enter a running local endpoint, such as http://127.0.0.1:8000/mcp. Leave blank to launch WanGP over stdio.")))
             .child(preference_row(
                 "wangp-connect-on-startup",
                 "Connect on startup",
@@ -998,7 +1002,7 @@ impl WanGpView {
                             "Save and connect"
                         },
                     )
-                    .when(self.busy || config.script.is_none(), |button| {
+                    .when(self.busy || (config.script.is_none() && !matches!(entered_port, Ok(Some(_)))), |button| {
                         button.opacity(0.5)
                     })
                     .on_click(cx.listener(|view, _, _, cx| {
