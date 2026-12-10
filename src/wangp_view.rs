@@ -2,8 +2,10 @@ mod chrome;
 mod deepy_settings;
 mod mmgp;
 mod text_editor;
+mod updater;
 use chrome::is_generator;
 use text_editor::TextField;
+use updater::PendingUpdateSlot;
 
 use std::{
     path::{Component, Path, PathBuf},
@@ -54,6 +56,17 @@ const STATUS_HEIGHT: f32 = 24.0;
 const CARET: &str = "▏";
 
 pub fn open(cx: &mut App, install: Option<PathBuf>) {
+    let pending_update: PendingUpdateSlot = Arc::new(std::sync::Mutex::new(None));
+    let update_on_quit = pending_update.clone();
+    cx.on_app_quit(move |_| {
+        if let Some((update, _)) = update_on_quit.lock().unwrap().take() {
+            if let Err(error) = update.launch() {
+                eprintln!("Could not launch the update installer. {error}");
+            }
+        }
+        std::future::ready(())
+    })
+    .detach();
     let bounds = Bounds::centered(None, size(px(1440.0), px(864.0)), cx);
     let window = cx.open_window(
         WindowOptions {
@@ -67,9 +80,10 @@ pub fn open(cx: &mut App, install: Option<PathBuf>) {
         },
         |window, cx| {
             cx.new(|cx| {
-                let mut view = WanGpView::new(cx);
+                let mut view = WanGpView::new(cx, pending_update);
                 view.apply_document(WorkflowFile::starter(), None);
                 view.fit(window);
+                view.check_updates(cx);
                 if let Some(script) = install {
                     let python = if view.preferences.wangp.script.as_ref() == Some(&script) {
                         view.preferences.wangp.python.clone()
@@ -215,6 +229,10 @@ enum Library {
 }
 
 struct WanGpView {
+    pending_update: PendingUpdateSlot,
+    available_update: Option<crate::updates::Update>,
+    update_message: String,
+    update_busy: bool,
     session: Option<Session>,
     active_connection: Option<(PathBuf, PathBuf)>,
     active_mcp_port: Option<u16>,
@@ -301,9 +319,13 @@ impl Drop for WanGpView {
 }
 
 impl WanGpView {
-    fn new(cx: &mut Context<Self>) -> Self {
+    fn new(cx: &mut Context<Self>, pending_update: PendingUpdateSlot) -> Self {
         let preferences = StudioPreferences::load();
         Self {
+            pending_update,
+            available_update: None,
+            update_message: String::new(),
+            update_busy: false,
             session: None,
             active_connection: None,
             active_mcp_port: None,

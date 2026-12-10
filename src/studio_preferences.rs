@@ -51,6 +51,7 @@ pub struct StudioPreferences {
     pub terminal: bool,
     pub wangp: WanGpConnection,
     pub wangp_auto_connect: bool,
+    pub automatic_updates: bool,
 }
 
 impl Default for StudioPreferences {
@@ -62,13 +63,20 @@ impl Default for StudioPreferences {
             terminal: true,
             wangp: WanGpConnection::default(),
             wangp_auto_connect: true,
+            automatic_updates: false,
         }
     }
 }
 
 impl StudioPreferences {
     fn path() -> Option<PathBuf> {
-        std::env::var_os("LOCALAPPDATA")
+        #[cfg(windows)]
+        let base = std::env::var_os("LOCALAPPDATA");
+        #[cfg(not(windows))]
+        let base = std::env::var_os("XDG_CONFIG_HOME")
+            .filter(|path| !path.is_empty())
+            .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config").into_os_string()));
+        base
             .map(PathBuf::from)
             .map(|folder| folder.join("WNGP").join("studio-ui.json"))
     }

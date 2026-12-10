@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=WNGP Node Studio
+Comment=Build WanGP node workflows
+Exec=wngp-node-studio
+Terminal=false
+Categories=Graphics;AudioVideo;

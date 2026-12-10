@@ -6,6 +6,7 @@ mod node_catalog;
 mod pipeline;
 mod studio_preferences;
 mod symbols;
+mod updates;
 mod wangp;
 mod wangp_models;
 mod wangp_view;

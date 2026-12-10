@@ -237,7 +237,11 @@ impl WanGpView {
         if self.preferences.assistant != draft.assistant {
             self.right_panel = draft.assistant.then_some(RightPanel::Assistant);
         }
+        let automatic_updates_changed = self.preferences.automatic_updates != draft.automatic_updates;
         self.preferences = draft.clone();
+        if automatic_updates_changed {
+            self.automatic_updates_changed(cx);
+        }
         if connect || connection_changed {
             if let Some(script) = draft.wangp.script.clone() {
                 let python = draft.wangp.python.clone();
@@ -1161,7 +1165,8 @@ impl WanGpView {
                     .child(format!("Version {}", env!("CARGO_PKG_VERSION")))
                     .child(div().text_color(rgb(MUTED)).child(
                         "A native node workflow editor for WanGP. Built with Rust and GPUI.",
-                    ));
+                    ))
+                    .child(self.update_settings(draft.automatic_updates, cx));
             }
         }
         let query = self.settings_query.to_lowercase();
@@ -1366,7 +1371,7 @@ fn connection_path(label: &'static str, path: String) -> Div {
         )
 }
 
-fn preference_row(
+pub(super) fn preference_row(
     id: &'static str,
     label: &'static str,
     selected: bool,

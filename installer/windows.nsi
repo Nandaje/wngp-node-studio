@@ -41,6 +41,20 @@ Function .onInit
   ${EndIf}
   SetShellVarContext current
   SetRegView 64
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/WAITPID=" $1
+  ${IfNot} ${Errors}
+    System::Call 'kernel32::OpenProcess(i 0x00100000, i 0, i r1) p .r2'
+    ${If} $2 <> 0
+      System::Call 'kernel32::WaitForSingleObject(p r2, i 30000) i .r3'
+      System::Call 'kernel32::CloseHandle(p r2)'
+      ${If} $3 <> 0
+        SetErrorLevel 1
+        Abort
+      ${EndIf}
+    ${EndIf}
+  ${EndIf}
 FunctionEnd
 
 Function un.onInit

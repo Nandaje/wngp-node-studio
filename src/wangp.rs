@@ -116,18 +116,17 @@ impl Session {
         {
             return Err("Select the wgp.py file in your WanGP installation.".into());
         }
-        let mut command = Command::new(python);
         let root = script.parent().unwrap_or_else(|| Path::new("."));
+        let mut command = python_command(python, Some(root));
         if let Some(port) = port {
             command
-                .current_dir(root)
                 .args(["-c", include_str!("mcp_http_bridge.py")])
                 .arg(port.to_string());
             return Self::start_stdio(command, root, python).map_err(|error| {
                 format!("Could not connect to WanGP MCP at http://127.0.0.1:{port}/mcp. {error}")
             });
         }
-        command.current_dir(root).arg(script).args([
+        command.arg(script).args([
             "--mcp",
             "--mcp-transport",
             "stdio",
@@ -148,9 +147,8 @@ impl Session {
     ) -> Result<String, String> {
         let root = script.parent().unwrap_or_else(|| Path::new("."));
         let studio_root = std::env::current_dir().map_err(|error| error.to_string())?;
-        let mut command = Command::new(python);
+        let mut command = python_command(python, Some(root));
         command
-            .current_dir(root)
             .args(["-c", include_str!("agent_bridge.py"), provider])
             .arg(script)
             .arg(studio_root);
@@ -599,9 +597,8 @@ print('WNGP_RESULT=' + json.dumps(result[0] if isinstance(result, (list, tuple))
         cancellation: Option<&AtomicBool>,
     ) -> Result<Value, String> {
         let mut output = tempfile::tempfile().map_err(|error| error.to_string())?;
-        let mut command = Command::new(python);
+        let mut command = python_command(python, Some(root));
         command
-            .current_dir(root)
             .args(["-c", script])
             .env("PYTHONIOENCODING", "utf-8")
             .stdin(Stdio::piped())
@@ -835,6 +832,26 @@ fn resolve_input(
     }
 }
 
+fn python_command(python: &Path, root: Option<&Path>) -> Command {
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("FLATPAK_ID").is_some() {
+        let mut command = Command::new("/usr/bin/flatpak-spawn");
+        command.args(["--host", "--watch-bus"]);
+        if let Some(root) = root {
+            let mut directory = std::ffi::OsString::from("--directory=");
+            directory.push(root);
+            command.arg(directory);
+        }
+        command.arg(python);
+        return command;
+    }
+    let mut command = Command::new(python);
+    if let Some(root) = root {
+        command.current_dir(root);
+    }
+    command
+}
+
 pub fn video_poster(python: &Path, video: &Path) -> Option<Arc<gpui::RenderImage>> {
     const SCRIPT: &str = r#"
 import shutil, subprocess, sys
@@ -848,7 +865,7 @@ result = subprocess.run([ffmpeg, '-nostdin', '-v', 'error', '-i', sys.argv[1], '
     creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
 sys.stdout.buffer.write(result.stdout)
 "#;
-    let mut command = Command::new(python);
+    let mut command = python_command(python, None);
     command.args(["-c", SCRIPT]).arg(video).stdin(Stdio::null());
     #[cfg(windows)]
     {

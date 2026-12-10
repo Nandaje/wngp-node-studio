@@ -3292,19 +3292,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "wngp-node-studio"
-version = "0.1.1"
-dependencies = [
- "async-channel 2.5.0",
- "base64",
- "gpui",
- "image",
- "serde",
- "serde_json",
- "tempfile",
-]
-
-[[package]]
 name = "nom"
 version = "7.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6701,6 +6688,22 @@ name = "wit-bindgen"
 version = "0.57.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
+
+[[package]]
+name = "wngp-node-studio"
+version = "0.1.2"
+dependencies = [
+ "async-channel 2.5.0",
+ "base64",
+ "gpui",
+ "image",
+ "semver",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "winreg",
+]
 
 [[package]]
 name = "writeable"
