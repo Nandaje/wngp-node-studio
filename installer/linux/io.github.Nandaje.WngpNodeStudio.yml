@@ -22,11 +22,15 @@ modules:
       build-args:
         - --share=network
     build-commands:
-      - cargo build --release --locked
+      - |
+        export CARGO_HOME="$PWD/.cargo-flatpak"
+        cargo metadata --locked --format-version 1 > cargo-metadata.json
+        python3 installer/linux/patch-xattr.py < cargo-metadata.json
+        cargo build --release --locked
+        python3 installer/third_party_notices.py < cargo-metadata.json
       - install -Dm755 target/release/wngp-node-studio /app/bin/wngp-node-studio
       - install -Dm644 installer/linux/io.github.Nandaje.WngpNodeStudio.desktop /app/share/applications/io.github.Nandaje.WngpNodeStudio.desktop
       - install -Dm644 ui/icons/LICENSE /app/share/licenses/wngp-node-studio/MaterialSymbols-LICENSE.txt
-      - cargo metadata --locked --format-version 1 | python3 installer/third_party_notices.py
       - install -Dm644 release/THIRD-PARTY-NOTICES.txt /app/share/licenses/wngp-node-studio/THIRD-PARTY-NOTICES.txt
     sources:
       - type: dir

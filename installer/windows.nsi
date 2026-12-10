@@ -3,6 +3,7 @@ RequestExecutionLevel user
 
 !include "MUI2.nsh"
 !include "x64.nsh"
+!include "FileFunc.nsh"
 
 !ifndef APP_VERSION
   !error "Pass /DAPP_VERSION with the version from Cargo.toml."
