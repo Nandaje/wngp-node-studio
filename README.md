@@ -38,7 +38,7 @@ The executable is `target/release/wngp-node-studio.exe`. To build the installer,
 
 ```powershell
 cargo metadata --locked --format-version 1 --filter-platform x86_64-pc-windows-msvc | python installer/third_party_notices.py
-makensis /DAPP_VERSION=0.1.2 installer/windows.nsi
+makensis /DAPP_VERSION=0.1.3 installer/windows.nsi
 ```
 
 The setup executable is written to `release/`.

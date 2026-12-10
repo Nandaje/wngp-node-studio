@@ -1,0 +1,45 @@
+name: Linux Flatpak
+
+on:
+  push:
+    branches: [ci/linux-flatpak]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Flatpak tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder xvfb xauth xdotool
+          if sysctl kernel.apparmor_restrict_unprivileged_userns >/dev/null 2>&1; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+      - name: Build Linux bundle
+        run: bash installer/linux/build-flatpak.sh
+      - name: Install and smoke-test Studio
+        run: |
+          flatpak install --user --noninteractive release/*.flatpak
+          flatpak run --command=sh io.github.Nandaje.WngpNodeStudio -ec '
+            ldd /app/bin/wngp-node-studio > /tmp/wngp-libraries
+            cat /tmp/wngp-libraries
+            ! grep -F "not found" /tmp/wngp-libraries
+          '
+          xvfb-run -a bash -eo pipefail -c '
+            flatpak run --socket=x11 --nosocket=wayland io.github.Nandaje.WngpNodeStudio > studio-smoke.log 2>&1 &
+            studio=$!
+            trap "kill $studio 2>/dev/null || true; cat studio-smoke.log" EXIT
+            timeout 25s xdotool search --sync --name "^WNGP Node Studio$"
+            kill -0 "$studio"
+          '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-x86_64-flatpak
+          path: release/*.flatpak
+          if-no-files-found: error

@@ -24,7 +24,8 @@ modules:
     build-commands:
       - |
         export CARGO_HOME="$PWD/.cargo-flatpak"
-        cargo metadata --locked --format-version 1 > cargo-metadata.json
+        target="$(rustc -vV | sed -n 's/^host: //p')"
+        cargo metadata --locked --format-version 1 --filter-platform "$target" > cargo-metadata.json
         python3 installer/linux/patch-xattr.py < cargo-metadata.json
         cargo build --release --locked
         python3 installer/third_party_notices.py < cargo-metadata.json
