@@ -1,0 +1,362 @@
+[
+  {
+    "category": "Video Models",
+    "family": "MiniMax H3 (33B & Pruned 20B)",
+    "name": "FL2VA / pi-H3 (2/4-step DWD)",
+    "description": "Text-to-video, start/end keyframe interpolation, and sliding-window video continuation with synchronized stereo audio."
+  },
+  {
+    "category": "Video Models",
+    "family": "MiniMax H3 (33B & Pruned 20B)",
+    "name": "Ref2VA",
+    "description": "Multi-reference audio-video generation accepting up to 3 reference videos and 3 reference audio clips to preserve subject identity, motion, and voice."
+  },
+  {
+    "category": "Video Models",
+    "family": "MiniMax H3 (33B & Pruned 20B)",
+    "name": "ControlNet-Union",
+    "description": "Pose, depth, edge, recoloring, inpainting, and spatial outpainting control."
+  },
+  {
+    "category": "Video Models",
+    "family": "MiniMax H3 (33B & Pruned 20B)",
+    "name": "Viggle Animate / Viggle Remake (Swap & Edit)",
+    "description": "Character replacement, multi-person recasting, or scene/lighting edits driven by a painted reference frame while retaining original motion and soundtrack."
+  },
+  {
+    "category": "Video Models",
+    "family": "MiniMax H3 (33B & Pruned 20B)",
+    "name": "H3 Face Refiner",
+    "description": "Post-processing facial detail restoration for generated clips."
+  },
+  {
+    "category": "Video Models",
+    "family": "Wan 2.1 & Wan 2.2 (1.3B / 5B / 14B)",
+    "name": "T2V / I2V (Base, Enhanced, Lightning)",
+    "description": "General-purpose text-to-video and image-to-video generation with broad LoRA support."
+  },
+  {
+    "category": "Video Models",
+    "family": "Wan 2.1 & Wan 2.2 (1.3B / 5B / 14B)",
+    "name": "VACE",
+    "description": "Mask-based video editing, object replacement, inpainting, outpainting, and structural control-video workflows."
+  },
+  {
+    "category": "Video Models",
+    "family": "Wan 2.1 & Wan 2.2 (1.3B / 5B / 14B)",
+    "name": "SCAIL-2 & Wan 2.2 Animate 2",
+    "description": "Full-body character animation and performance transfer."
+  },
+  {
+    "category": "Video Models",
+    "family": "Wan 2.1 & Wan 2.2 (1.3B / 5B / 14B)",
+    "name": "Fun Control-Camera (1.3B) & Uni3C (14B)",
+    "description": "Planned camera trajectory execution from a single start image (Uni3C uses estimated 3D scene geometry)."
+  },
+  {
+    "category": "Video Models",
+    "family": "Wan 2.1 & Wan 2.2 (1.3B / 5B / 14B)",
+    "name": "Chrono Edit (14B) & Ditto (14B)",
+    "description": "Instruction-driven temporal video editing."
+  },
+  {
+    "category": "Video Models",
+    "family": "LTX-2 / LTX-2.3 / LTX-2.5 & LTXV",
+    "name": "LTX 2.5 (Dev & Distilled)",
+    "description": "Fast 8-step audio-video generation supporting keyframes, structural controls, and clip continuation."
+  },
+  {
+    "category": "Video Models",
+    "family": "LTX-2 / LTX-2.3 / LTX-2.5 & LTXV",
+    "name": "LTX 2.5 MSR",
+    "description": "Multi-subject/object reference video generation with optional background conditioning."
+  },
+  {
+    "category": "Video Models",
+    "family": "LTX-2 / LTX-2.3 / LTX-2.5 & LTXV",
+    "name": "JoyAI-Echo Surgical",
+    "description": "Story-continuity variant that retains character, voice, object, and location memories across sequential shots."
+  },
+  {
+    "category": "Video Models",
+    "family": "Hunyuan Video (1.0 / 1.5)",
+    "name": "T2V / I2V (13B) & 1.5 Upsampler (8B)",
+    "description": "High-fidelity cinematic generation and video resolution upscaling."
+  },
+  {
+    "category": "Video Models",
+    "family": "Hunyuan Video (1.0 / 1.5)",
+    "name": "Custom Audio & Avatar (13B)",
+    "description": "Audio-driven talking/performing character animation."
+  },
+  {
+    "category": "Video Models",
+    "family": "Specialized Talking-Head & Lightweight Video Models",
+    "name": "LongCat Avatar 1.5",
+    "description": "Multi-minute audio-driven portrait animation with KV-cache acceleration."
+  },
+  {
+    "category": "Video Models",
+    "family": "Specialized Talking-Head & Lightweight Video Models",
+    "name": "InfiniteTalk",
+    "description": "Long-form multi-window dialogue and lip-sync generation with smooth shot transitions."
+  },
+  {
+    "category": "Video Models",
+    "family": "Specialized Talking-Head & Lightweight Video Models",
+    "name": "Magi Human (Base & Distill)",
+    "description": "Generates synchronized speech and human motion simultaneously or follows supplied audio."
+  },
+  {
+    "category": "Video Models",
+    "family": "Specialized Talking-Head & Lightweight Video Models",
+    "name": "Kandinsky 6 Lite Distilled (3B)",
+    "description": "Compact 10-step audio-video generator producing speech, music, and sound effects on low VRAM."
+  },
+  {
+    "category": "Video Models",
+    "family": "Specialized Talking-Head & Lightweight Video Models",
+    "name": "Bernini-R",
+    "description": "Multi-reference video editing and scene modification."
+  },
+  {
+    "category": "Video Models",
+    "family": "Specialized Talking-Head & Lightweight Video Models",
+    "name": "Ovi",
+    "description": "Synchronized audio-visual clip generation."
+  },
+  {
+    "category": "Image Models",
+    "family": "General & High-Speed Generation",
+    "name": "Flux 1 / Flux 2 / Flux 3 Klein (4B & 9B)",
+    "description": "High-detail text-to-image synthesis; Klein 4B serves as a fast distilled iteration model."
+  },
+  {
+    "category": "Image Models",
+    "family": "General & High-Speed Generation",
+    "name": "Krea 2 & Krea 2 Turbo",
+    "description": "Photorealistic and stylized generation with rapid distilled sampling."
+  },
+  {
+    "category": "Image Models",
+    "family": "General & High-Speed Generation",
+    "name": "Z-Image Turbo",
+    "description": "Ultra-fast distilled image generation for rapid prototyping."
+  },
+  {
+    "category": "Image Models",
+    "family": "General & High-Speed Generation",
+    "name": "Fibo 2.0 (Dev & Edit Turbo)",
+    "description": "Controllable image generation and fast instruction-based editing."
+  },
+  {
+    "category": "Image Models",
+    "family": "General & High-Speed Generation",
+    "name": "HiDream",
+    "description": "High-resolution general text-to-image generation."
+  },
+  {
+    "category": "Image Models",
+    "family": "General & High-Speed Generation",
+    "name": "H3-Image (33B & Pruned 20B)",
+    "description": "High-resolution (~16 MP) image synthesis and Viggle character-swapping compatible with H3 LoRAs."
+  },
+  {
+    "category": "Image Models",
+    "family": "Image Editing & Multi-Reference Consistency",
+    "name": "Qwen Image 1 / 2.1 & Qwen Image Edit / Edit Plus (2509 / 2511)",
+    "description": "Combined generation and editing supporting up to 10 reference images for identity and style consistency."
+  },
+  {
+    "category": "Image Models",
+    "family": "Image Editing & Multi-Reference Consistency",
+    "name": "Krea 2 Identity Edit",
+    "description": "Subject-consistent image editing using up to 2 reference images."
+  },
+  {
+    "category": "Image Models",
+    "family": "Image Editing & Multi-Reference Consistency",
+    "name": "Flux 1 Dev Kontext (12B)",
+    "description": "Context-aware in-scene object and style editing."
+  },
+  {
+    "category": "Image Models",
+    "family": "Image Editing & Multi-Reference Consistency",
+    "name": "MOSS Image / Edit",
+    "description": "Instruction-guided image generation and targeted retouching."
+  },
+  {
+    "category": "Image Models",
+    "family": "Typography, Graphic Design & Layered Decomposition",
+    "name": "Ming Image (0.2 / Design / Design-Layer)",
+    "description": "Supports natural-language and structured JSON prompts for graphic design, plus decomposing flattened images into editable RGBA layers."
+  },
+  {
+    "category": "Image Models",
+    "family": "Typography, Graphic Design & Layered Decomposition",
+    "name": "Qwen Image Layered",
+    "description": "Separates a single flattened image into independent transparent RGBA layers."
+  },
+  {
+    "category": "Image Models",
+    "family": "Typography, Graphic Design & Layered Decomposition",
+    "name": "SenseNova U1.5 / U1.6",
+    "description": "Native-4K posters, infographics, and dense layouts with an automated self-correcting tool for spelling and layout errors."
+  },
+  {
+    "category": "Image Models",
+    "family": "Typography, Graphic Design & Layered Decomposition",
+    "name": "Ideogram 4",
+    "description": "Typography-accurate posters, logos, and structured graphic layouts."
+  },
+  {
+    "category": "Audio, Speech (TTS) & Music Models",
+    "family": "Speech Synthesis, Voice Cloning & Audio Cleanup",
+    "name": "AuK (Base & Flash)",
+    "description": "Text-to-speech, voice cloning, spoken-word editing, noise cleanup, and speaker separation."
+  },
+  {
+    "category": "Audio, Speech (TTS) & Music Models",
+    "family": "Speech Synthesis, Voice Cloning & Audio Cleanup",
+    "name": "Qwen3 TTS (Base / Custom Voice / Voice Design)",
+    "description": "Zero-shot voice cloning (1–3 speakers for dialogue) and creating voices from text descriptions."
+  },
+  {
+    "category": "Audio, Speech (TTS) & Music Models",
+    "family": "Speech Synthesis, Voice Cloning & Audio Cleanup",
+    "name": "IndexTTS 2 / 2.5",
+    "description": "Expressive multi-language dialogue and voice cloning with emotion, speed, and pronunciation controls."
+  },
+  {
+    "category": "Audio, Speech (TTS) & Music Models",
+    "family": "Speech Synthesis, Voice Cloning & Audio Cleanup",
+    "name": "OmniVoice",
+    "description": "Multilingual TTS, voice design, cloning, and pacing control."
+  },
+  {
+    "category": "Audio, Speech (TTS) & Music Models",
+    "family": "Speech Synthesis, Voice Cloning & Audio Cleanup",
+    "name": "Fish Audio Drama 3 & MOSS-TTS v1.5",
+    "description": "Expressive multi-speaker dramatic speech with emotional tags (e.g., `[happy]`, `[whisper]`)."
+  },
+  {
+    "category": "Audio, Speech (TTS) & Music Models",
+    "family": "Speech Synthesis, Voice Cloning & Audio Cleanup",
+    "name": "Chatterbox Multilingual & KugelAudio 0 Open (7B)",
+    "description": "Multilingual reference-based voice synthesis and two-speaker dialogue."
+  },
+  {
+    "category": "Audio, Speech (TTS) & Music Models",
+    "family": "Speech Synthesis, Voice Cloning & Audio Cleanup",
+    "name": "MiniMax H3 Voice Clone",
+    "description": "Dedicated voice-cloning preset derived from the H3 audio stack."
+  },
+  {
+    "category": "Audio, Speech (TTS) & Music Models",
+    "family": "Speech Synthesis, Voice Cloning & Audio Cleanup",
+    "name": "SeedVC",
+    "description": "Post-processing voice conversion for replacing voices in existing audio/video."
+  },
+  {
+    "category": "Audio, Speech (TTS) & Music Models",
+    "family": "Music, Sound Effects & Transcription",
+    "name": "ACE-Step (1 / 1.5 Turbo / 2 / XL)",
+    "description": "Fast full-song generation with lyrics and structural planning."
+  },
+  {
+    "category": "Audio, Speech (TTS) & Music Models",
+    "family": "Music, Sound Effects & Transcription",
+    "name": "YuE2",
+    "description": "Full vocal/instrumental song composition, hum-to-song melody transfer, audio-to-score transcription, and ABC/MIDI export."
+  },
+  {
+    "category": "Audio, Speech (TTS) & Music Models",
+    "family": "Music, Sound Effects & Transcription",
+    "name": "HeartMuLa OSS (3B) & MiniMax Music 3",
+    "description": "Lyric-driven full song synthesis from style descriptions."
+  },
+  {
+    "category": "Audio, Speech (TTS) & Music Models",
+    "family": "Music, Sound Effects & Transcription",
+    "name": "Stable Audio 3",
+    "description": "Instrumental tracks, ambient soundscapes, and sound effects."
+  },
+  {
+    "category": "Audio, Speech (TTS) & Music Models",
+    "family": "Music, Sound Effects & Transcription",
+    "name": "MMAudio",
+    "description": "Video-to-audio post-processor that synthesizes synchronized foley and soundtracks for silent clips."
+  },
+  {
+    "category": "3D Generation, Reconstruction & Mesh Tools",
+    "family": "Single-Image to 3D Asset",
+    "name": "TRELLIS.2",
+    "description": "High-detail textured PBR 3D mesh generation from a single reference image."
+  },
+  {
+    "category": "3D Generation, Reconstruction & Mesh Tools",
+    "family": "Single-Image to 3D Asset",
+    "name": "Hunyuan3D 2.1 (Shape & Paint)",
+    "description": "Generates clean untextured geometry and multi-view all-around PBR textures."
+  },
+  {
+    "category": "3D Generation, Reconstruction & Mesh Tools",
+    "family": "Single-Image to 3D Asset",
+    "name": "Pixal3D + SUPRA-Tex",
+    "description": "Pixel-aligned material and texture projection onto 3D meshes from single or 4-view turnaround images."
+  },
+  {
+    "category": "3D Generation, Reconstruction & Mesh Tools",
+    "family": "Single-Image to 3D Asset",
+    "name": "TripoSG",
+    "description": "Fast high-resolution untextured mesh generation."
+  },
+  {
+    "category": "3D Generation, Reconstruction & Mesh Tools",
+    "family": "Single-Image to 3D Asset",
+    "name": "TripoSplat (incl. Idol)",
+    "description": "Reconstructs 3D Gaussian splats from a single photo."
+  },
+  {
+    "category": "3D Generation, Reconstruction & Mesh Tools",
+    "family": "Single-Image to 3D Asset",
+    "name": "PartCrafter",
+    "description": "Decomposes a reference image into separate, individually editable 3D part meshes."
+  },
+  {
+    "category": "3D Generation, Reconstruction & Mesh Tools",
+    "family": "Mesh Refinement, Segmentation & Animation",
+    "name": "Hi3D",
+    "description": "Enhances coarse meshes with fine geometric details (seams, engravings, buttons) guided by a reference image."
+  },
+  {
+    "category": "3D Generation, Reconstruction & Mesh Tools",
+    "family": "Mesh Refinement, Segmentation & Animation",
+    "name": "GeoSAM2",
+    "description": "Segments and splits existing 3D meshes into distinct components."
+  },
+  {
+    "category": "3D Generation, Reconstruction & Mesh Tools",
+    "family": "Mesh Refinement, Segmentation & Animation",
+    "name": "AnimateAnyMesh",
+    "description": "Automatically rigs and animates static 3D meshes."
+  },
+  {
+    "category": "3D Generation, Reconstruction & Mesh Tools",
+    "family": "Scene & Point-Cloud Reconstruction",
+    "name": "WorldMirror 2.0 & MapAnything",
+    "description": "Reconstructs multi-viewpoint 3D scenes, camera poses, and metric-scale point clouds from photos or video frames."
+  },
+  {
+    "category": "3D Generation, Reconstruction & Mesh Tools",
+    "family": "Scene & Point-Cloud Reconstruction",
+    "name": "Depth Anything 3 Points & MoGe-2",
+    "description": "Generates 3D depth relief and point-cloud geometry from a single photograph."
+  },
+  {
+    "category": "Built-In VLM Agents",
+    "family": "",
+    "name": "Inkling 2 Mini VL Uncensored",
+    "description": "Local vision-language model powering the **Deepy** creative agent and model-aware Prompt Enhancer for multi-step workflow planning, visual inspection, and JSON prompt construction."
+  }
+]

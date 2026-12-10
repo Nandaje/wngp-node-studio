@@ -1,0 +1,9 @@
+/target/
+/release/
+/src/build/
+/src/dist/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
