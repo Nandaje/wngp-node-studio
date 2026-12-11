@@ -21,6 +21,10 @@ python installer/wangp/install_model_download_plugin.py C:/Wan2GP
 
 Restart WanGP's web app with its MCP v2.1 server enabled. Reconnect Studio using the port and click **Download** beside a missing model. WanGP installs the requested weights on the server and Studio marks the model **Local** after WanGP confirms the files. The plugin accepts registered model IDs and downloads weights independently of the generation queue.
 
+## Android preview
+
+The [Android preview](android/README.md) connects to WanGP over MCP on your LAN. Install the ARM64 APK from the Android prerelease on [GitHub Releases](https://github.com/Nandaje/wngp-node-studio/releases).
+
 ## Updates
 
 Studio checks GitHub for a newer stable version at startup. You can also use **Settings → About → Check for updates**. On Windows, use **Download update** or enable **Automatically download Windows updates** and apply the setting. Studio verifies the installer's SHA-256 digest and runs it when you close an installed copy of the app.

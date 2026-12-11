@@ -12,13 +12,17 @@ use std::{
 };
 
 pub fn connect(port: u16) -> (Sender<Value>, Receiver<Value>) {
+    connect_url(format!("http://127.0.0.1:{port}/mcp"))
+}
+
+pub fn connect_url(url: String) -> (Sender<Value>, Receiver<Value>) {
     let (requests, input) = mpsc::channel();
     let (output, responses) = mpsc::sync_channel(16);
-    thread::spawn(move || run(port, input, output));
+    thread::spawn(move || run(url, input, output));
     (requests, responses)
 }
 
-fn run(port: u16, requests: Receiver<Value>, responses: SyncSender<Value>) {
+fn run(url: String, requests: Receiver<Value>, responses: SyncSender<Value>) {
     let mut connection = Client::builder()
         .no_proxy()
         .redirect(Policy::none())
@@ -27,7 +31,7 @@ fn run(port: u16, requests: Receiver<Value>, responses: SyncSender<Value>) {
         .build()
         .map(|client| Connection {
             client,
-            url: format!("http://127.0.0.1:{port}/mcp"),
+            url,
             session: None,
             protocol: None,
         });

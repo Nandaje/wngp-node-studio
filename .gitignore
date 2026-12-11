@@ -2,6 +2,10 @@
 /release/
 /src/build/
 /src/dist/
+/android/.gradle/
+/android/target/
+/android/**/build/
+/android/local.properties
 __pycache__/
 *.py[cod]
 .env

@@ -826,7 +826,7 @@ fn element_tag(value: &Value) -> Option<String> {
     .then(|| format!("@{name}"))
 }
 
-fn media_reference(value: &Value, kind: Kind) -> Result<String, String> {
+pub(crate) fn media_reference(value: &Value, kind: Kind) -> Result<String, String> {
     media_record(value, kind.media_name())
         .and_then(|value| {
             let path = value["path"].as_str();

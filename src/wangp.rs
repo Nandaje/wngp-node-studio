@@ -146,6 +146,25 @@ impl Session {
         })
     }
 
+    #[cfg(target_os = "android")]
+    pub fn connect_lan(endpoint: &crate::lan::Endpoint) -> Result<Self, String> {
+        let url = endpoint.mcp_url();
+        let (input, responses) = crate::mcp_http::connect_url(url.clone());
+        Self {
+            transport: Transport::Http(input),
+            responses,
+            next_id: 0,
+            local: None,
+        }
+        .initialize()
+        .map_err(|error| format!("Could not connect to WanGP MCP at {url}. {error}"))
+    }
+
+    #[cfg(target_os = "android")]
+    pub fn read_resource(&mut self, uri: &str) -> Result<Value, String> {
+        self.request("resources/read", json!({"uri": uri}))
+    }
+
     pub fn ask_agent(
         script: &Path,
         python: &Path,
