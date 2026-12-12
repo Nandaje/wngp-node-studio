@@ -52,3 +52,29 @@ The setup executable is written to `release/`.
 Build on Linux with `flatpak` and `flatpak-builder` installed. The build script uses the committed source and the Freedesktop SDK from Flathub. Run it with `bash installer/linux/build-flatpak.sh`. Install the resulting bundle with `flatpak install --user release/*.flatpak`.
 
 The Flatpak starts WanGP and its Python environment on the host and reads local reference and output files. Choose the host's `wgp.py` from **Settings → WanGP**, or launch with `flatpak run io.github.Nandaje.WngpNodeStudio --wangp /absolute/path/to/wgp.py`. Studio reports newer GitHub releases in **About**. Install the updated Flatpak through Flatpak.
+
+---
+
+## 👥 Contributors & Credits
+
+### Contributors
+
+- Creator and lead maintainer. [@Nandaje](https://github.com/Nandaje)
+- AI-assisted implementation and testing. [OpenAI Codex](https://openai.com/codex/)
+
+### Special Credits & Upstream Inspiration
+
+- Generation engine, model catalog, MCP API, and Deepy integration. [WanGP by DeepBeepMeep](https://github.com/deepbeepmeep/WanGP)
+- Native interface framework and Android platform support. [GPUI](https://crates.io/crates/gpui) · [gpui-mobile](https://github.com/itsbalamurali/gpui-mobile)
+- Inspiration for the canvas layout and node-based workflow. [Blender](https://www.blender.org/) · [NodeTool](https://github.com/nodetool-ai/nodetool)
+- Interface icons. [Google Material Symbols Rounded](https://fonts.google.com/icons?icon.set=Material+Symbols&icon.style=Rounded)
+
+---
+
+## ☕ Support & Donation
+
+If WNGP Node Studio is useful in your workflow, you can support ongoing development. [Buy Me a Coffee for @Nandaje](https://buymeacoffee.com/nandaje)
+
+### Support the WanGP community
+
+DeepBeepMeep encourages users to support WanGP by helping others on GitHub or Discord. [WanGP community](https://github.com/deepbeepmeep/WanGP) · [A note from DeepBeepMeep](https://github.com/deepbeepmeep/WanGP/issues/353)
