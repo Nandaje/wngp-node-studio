@@ -128,8 +128,14 @@ See [Build the preview APK](android/README.md#build-the-preview-apk) for the Rus
 
 ## ☕ Support & Donation
 
-If WNGP Node Studio is useful in your workflow, you can support ongoing development. [Buy Me a Coffee for @Nandaje](https://buymeacoffee.com/nandaje)
+If WNGP Node Studio is useful in your workflow, you can support ongoing development.
+
+[![Buy Me a Coffee for @Nandaje](https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=000000)](https://buymeacoffee.com/nandaje)
+
+- [Buy Me a Coffee for @Nandaje](https://buymeacoffee.com/nandaje)
 
 ### Support the WanGP community
 
-DeepBeepMeep encourages users to support WanGP by helping others on GitHub or Discord. [WanGP community](https://github.com/deepbeepmeep/WanGP) · [A note from DeepBeepMeep](https://github.com/deepbeepmeep/WanGP/issues/353)
+DeepBeepMeep encourages users to support WanGP by helping others on GitHub or Discord. [A note from DeepBeepMeep](https://github.com/deepbeepmeep/WanGP/issues/353)
+
+[![Support the WanGP community](https://img.shields.io/badge/Support_the_WanGP_Community-5865F2?style=for-the-badge&logo=github&logoColor=white)](https://github.com/deepbeepmeep/WanGP)
