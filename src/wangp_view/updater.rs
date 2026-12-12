@@ -4,7 +4,106 @@ use std::sync::Mutex;
 
 pub(super) type PendingUpdateSlot = Arc<Mutex<Option<(PendingUpdate, bool)>>>;
 
+const CREDITS: &[(&str, &str, &str)] = &[
+    (
+        "@Nandaje",
+        "Creator and lead maintainer",
+        "https://github.com/Nandaje",
+    ),
+    (
+        "OpenAI Codex",
+        "AI-assisted implementation and testing",
+        "https://openai.com/codex/",
+    ),
+    (
+        "WanGP by DeepBeepMeep",
+        "Generation engine, MCP, and Deepy",
+        "https://github.com/deepbeepmeep/WanGP",
+    ),
+    (
+        "GPUI",
+        "Native interface framework",
+        "https://crates.io/crates/gpui",
+    ),
+    (
+        "gpui-mobile",
+        "Android platform support",
+        "https://github.com/itsbalamurali/gpui-mobile",
+    ),
+    (
+        "Blender",
+        "Canvas design inspiration",
+        "https://www.blender.org/",
+    ),
+    (
+        "NodeTool",
+        "Workflow inspiration",
+        "https://github.com/nodetool-ai/nodetool",
+    ),
+    (
+        "Google Material Symbols",
+        "Rounded interface icons",
+        "https://fonts.google.com/icons?icon.set=Material+Symbols&icon.style=Rounded",
+    ),
+];
+
 impl WanGpView {
+    pub(super) fn about_settings(&self, automatic: bool, cx: &mut Context<Self>) -> Div {
+        div()
+            .flex()
+            .flex_col()
+            .gap_3()
+            .child(
+                div()
+                    .text_size(px(18.0))
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(crate::APP_NAME),
+            )
+            .child(format!("Version {}", env!("CARGO_PKG_VERSION")))
+            .child(
+                div()
+                    .text_color(rgb(MUTED))
+                    .child("A native node workflow editor for WanGP. Built with Rust and GPUI."),
+            )
+            .child(self.update_settings(automatic, cx))
+            .child(
+                about_section("Contributors & Credits").children(CREDITS.iter().copied().map(
+                    |(name, role, url)| {
+                        div()
+                            .flex()
+                            .flex_wrap()
+                            .items_center()
+                            .gap_2()
+                            .child(control(name, name).on_click(move |_, _, cx| cx.open_url(url)))
+                            .child(div().text_color(rgb(MUTED)).child(role))
+                    },
+                )),
+            )
+            .child(
+                about_section("Support & Donation")
+                    .child(
+                        div()
+                            .text_color(rgb(MUTED))
+                            .child("Support Studio development or help other WanGP users."),
+                    )
+                    .child(
+                        div()
+                            .flex()
+                            .flex_wrap()
+                            .gap_2()
+                            .child(
+                                control("buy-nandaje-coffee", "Buy Me a Coffee for @Nandaje")
+                                    .on_click(|_, _, cx| {
+                                        cx.open_url("https://buymeacoffee.com/nandaje")
+                                    }),
+                            )
+                            .child(control("wangp-community", "WanGP community").on_click(
+                                |_, _, cx| cx.open_url("https://github.com/deepbeepmeep/WanGP"),
+                            )),
+                    ),
+            )
+    }
+
     pub(super) fn check_updates(&mut self, cx: &mut Context<Self>) {
         if self.update_busy || self.pending_update.lock().unwrap().is_some() {
             return;
@@ -84,7 +183,7 @@ impl WanGpView {
         }
     }
 
-    pub(super) fn update_settings(&self, automatic: bool, cx: &mut Context<Self>) -> Div {
+    fn update_settings(&self, automatic: bool, cx: &mut Context<Self>) -> Div {
         let pending = self.pending_update.lock().unwrap().is_some();
         let can_install = self
             .available_update
@@ -137,4 +236,15 @@ impl WanGpView {
                 ))
             })
     }
+}
+
+fn about_section(title: &'static str) -> Div {
+    div()
+        .flex()
+        .flex_col()
+        .gap_2()
+        .border_t_1()
+        .border_color(rgb(BORDER))
+        .pt_3()
+        .child(div().font_weight(FontWeight::SEMIBOLD).child(title))
 }

@@ -1159,18 +1159,7 @@ impl WanGpView {
                     .child(div().child(format!("{} node and tool entries",self.tools.len())));
             }
             SettingsSection::About => {
-                content = content
-                    .child(
-                        div()
-                            .text_size(px(18.0))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child(crate::APP_NAME),
-                    )
-                    .child(format!("Version {}", env!("CARGO_PKG_VERSION")))
-                    .child(div().text_color(rgb(MUTED)).child(
-                        "A native node workflow editor for WanGP. Built with Rust and GPUI.",
-                    ))
-                    .child(self.update_settings(draft.automatic_updates, cx));
+                content = content.child(self.about_settings(draft.automatic_updates, cx));
             }
         }
         let query = self.settings_query.to_lowercase();
