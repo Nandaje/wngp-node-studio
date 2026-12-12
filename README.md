@@ -2,7 +2,31 @@
 
 WNGP Node Studio is a native Rust and GPUI node editor for WanGP. Build typed workflows for image, video, 3D, and voice generation. Preview media on the canvas and route generated output into another node.
 
-## Install on Windows
+## 📸 Screenshot Preview
+
+![WNGP Node Studio showing a text-to-image-to-video workflow, a Preview node, and the Agent Assistant](docs/screenshots/wngp-node-studio.png)
+
+---
+
+## ✨ Features
+
+- **Blender-inspired node canvas.** Connect typed sockets, navigate with pan and zoom, and edit generation settings on the nodes.
+- **WanGP generation.** Choose models for image, video, voice, and 3D. Route image references, start and end frames, and video references to compatible models.
+- **On-canvas previews and progress.** See which node is running and pass generated media through a Preview node to another step.
+- **Model management over MCP.** Check whether model weights are present on the WanGP host and download missing weights with the Studio checkpoint plugin.
+- **Agent Assistant.** Use WanGP Deepy, Codex, or Antigravity to propose workflows you can review and apply on the canvas.
+
+---
+
+## 📦 Releases & Installation
+
+| Platform | Download | WanGP connection |
+| --- | --- | --- |
+| Windows x64 | [Windows setup](https://github.com/Nandaje/wngp-node-studio/releases/tag/v0.1.3) | Local WanGP installation or local HTTP MCP |
+| Linux x86-64 | [Flatpak bundle](https://github.com/Nandaje/wngp-node-studio/releases/tag/v0.1.3) | WanGP on the host or local HTTP MCP |
+| Android ARM64 | [Preview APK](https://github.com/Nandaje/wngp-node-studio/releases/tag/android-v0.1.3-alpha.1) | WanGP MCP over your LAN |
+
+### Windows
 
 1. Run the Windows x64 setup executable from [GitHub Releases](https://github.com/Nandaje/wngp-node-studio/releases).
 2. Open **WNGP Node Studio** from the Start menu.
@@ -21,15 +45,42 @@ python installer/wangp/install_model_download_plugin.py C:/Wan2GP
 
 Restart WanGP's web app with its MCP v2.1 server enabled. Reconnect Studio using the port and click **Download** beside a missing model. WanGP installs the requested weights on the server and Studio marks the model **Local** after WanGP confirms the files. The plugin accepts registered model IDs and downloads weights independently of the generation queue.
 
-## Android preview
+### Linux
 
-The [Android preview](android/README.md) connects to WanGP over MCP on your LAN. Install the ARM64 APK from the Android prerelease on [GitHub Releases](https://github.com/Nandaje/wngp-node-studio/releases).
+Download the Flatpak bundle and run `flatpak install --user ./WNGP-Node-Studio-0.1.3-linux-x86_64.flatpak`. Choose the host's `wgp.py` in **Settings → WanGP**, or enter the MCP endpoint if your server is already running.
 
-## Updates
+### Android preview
+
+The [Android setup guide](android/README.md) covers connecting the ARM64 APK to a WanGP server on your LAN.
+
+### Updates
 
 Studio checks GitHub for a newer stable version at startup. You can also use **Settings → About → Check for updates**. On Windows, use **Download update** or enable **Automatically download Windows updates** and apply the setting. Studio verifies the installer's SHA-256 digest and runs it when you close an installed copy of the app.
 
-## Build from source on Windows
+---
+
+## 🗂️ Repository Structure & Maintainer Guide
+
+```text
+src/
+  main.rs             Desktop entry point
+  wangp_view.rs       Node canvas and workflow controls
+  wangp_view/         Text editing, settings, and About
+  node_catalog.rs     Node types, socket rules, and model routing
+  wangp.rs            WanGP sessions and graph execution
+  mcp_http.rs         Streamable HTTP transport
+  workflow_file.rs    Workflow files and assistant proposals
+android/              Android preview and build instructions
+installer/            Windows setup, Linux Flatpak, and WanGP plugin
+docs/screenshots/     App screenshots
+.github/workflows/    Build and packaging workflows
+```
+
+---
+
+## 🛠️ Building from Source
+
+### Windows
 
 Install Rust with the MSVC toolchain, Visual Studio's **Desktop development with C++** workload, and a Windows SDK. Build from an x64 Developer PowerShell. If GPUI cannot find `fxc.exe`, set `GPUI_FXC_PATH` to its full path under the Windows SDK.
 
@@ -47,11 +98,15 @@ makensis /DAPP_VERSION=0.1.3 installer/windows.nsi
 
 The setup executable is written to `release/`.
 
-## Linux Flatpak
+### Linux Flatpak
 
 Build on Linux with `flatpak` and `flatpak-builder` installed. The build script uses the committed source and the Freedesktop SDK from Flathub. Run it with `bash installer/linux/build-flatpak.sh`. Install the resulting bundle with `flatpak install --user release/*.flatpak`.
 
 The Flatpak starts WanGP and its Python environment on the host and reads local reference and output files. Choose the host's `wgp.py` from **Settings → WanGP**, or launch with `flatpak run io.github.Nandaje.WngpNodeStudio --wangp /absolute/path/to/wgp.py`. Studio reports newer GitHub releases in **About**. Install the updated Flatpak through Flatpak.
+
+### Android
+
+See [Build the preview APK](android/README.md#build-the-preview-apk) for the Rust, GPUI, and Android SDK setup.
 
 ---
 
